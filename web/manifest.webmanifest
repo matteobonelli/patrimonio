@@ -1,0 +1,15 @@
+{
+  "name": "Patrimonio",
+  "short_name": "Patrimonio",
+  "description": "Gestione privata del patrimonio: comparti, casse, rendimenti e ribilanciamento.",
+  "lang": "it",
+  "start_url": "/#cruscotto",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#eef1f4",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "icona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

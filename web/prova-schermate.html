@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Prova delle schermate</title>
+<!-- Usata solo da tests/test_schermate.py: apre l'app in una cornice, percorre sezioni e moduli
+     e scrive l'esito in #esito. Non serve per usare l'app. -->
+</head>
+<body>
+<iframe id="app" src="/" style="width: 420px; height: 900px; border: 0"></iframe>
+<pre id="esito">in corso</pre>
+<script>
+(async () => {
+  const esito = { passi: [], errori: [] };
+  const attendi = (ms) => new Promise((r) => setTimeout(r, ms));
+  const cornice = document.getElementById('app');
+  await new Promise((r) => cornice.addEventListener('load', r));
+  const w = cornice.contentWindow;
+  w.addEventListener('error', (e) => esito.errori.push(e.message));
+  w.addEventListener('unhandledrejection', (e) => esito.errori.push('promessa: ' + (e.reason && e.reason.message || e.reason)));
+  const errore = w.console.error;
+  w.console.error = (...a) => { esito.errori.push(a.map(String).join(' ').slice(0, 300)); errore.apply(w.console, a); };
+
+  let d = null;
+  for (let i = 0; i < 100 && !(d && d.caricato); i++) {
+    await attendi(100);
+    d = w.app || null;      // l'app si mette da sola in window.app appena parte
+  }
+  async function passo(nome, azione, atteso) {
+    try {
+      await azione();
+      await attendi(250);
+      const trovato = atteso ? await atteso() : true;
+      esito.passi.push({ nome, ok: !!trovato });
+    } catch (e) {
+      esito.passi.push({ nome, ok: false, errore: String(e && e.message || e) });
+    }
+  }
+  const modale = (tipo) => () => d.modale && d.modale.tipo === tipo && !!w.document.querySelector('.modulo');
+  const chiudi = () => { d.chiudiModale(); return attendi(150); };
+
+  await passo('caricamento', async () => {}, () => d && d.caricato && d.posizioniAperte.length > 0);
+  if (d && d.caricato) {
+    for (const vista of ['liquidita', 'investimenti', 'dati', 'cruscotto', 'strumenti', 'controllo']) {
+      await passo('sezione ' + vista, async () => { d.vai(vista); await attendi(900); }, () => d.vista === vista);
+    }
+    await passo('tema e modalità riservata', async () => {
+      d.cambiaTema(); d.cambiaTema(); d.cambiaTema(); d.cambiaRiservato(); await attendi(300); d.cambiaRiservato();
+    });
+    await passo('ripristino', () => d.apriRipristino(), modale('ripristino')); await chiudi();
+    await passo('copia esterna', async () => d.apriCopiaEsterna(), modale('copiaesterna')); await chiudi();
+    await passo('password', async () => d.apriPassword(), modale('password')); await chiudi();
+    await passo('nuova posizione', async () => d.apriNuova(), modale('nuova')); await chiudi();
+    await passo('nuovo conto', async () => d.apriConto(), modale('conto')); await chiudi();
+    await passo('movimento', async () => d.apriMovimento(null, 'entrata', d.dati.conti[0].id), modale('movimento')); await chiudi();
+    await passo('trasferimento', async () => d.apriTrasferimento(null), modale('trasferimento')); await chiudi();
+    await passo('dettaglio posizione', () => d.apriPosizione(d.posizioniAperte[0].id), () => d.dettaglioId != null && d.dettaglio.strumento);
+    await passo('modifica strumento', async () => d.apriStrumento(), modale('strumento')); await chiudi();
+    await passo('profilo e nota', async () => d.apriProfilo(), modale('profilo')); await chiudi();
+    await passo('frazionamento', async () => d.apriFrazionamento(), modale('frazionamento')); await chiudi();
+    d.chiudiPosizione();
+  }
+  const testo = JSON.stringify(esito);
+  document.getElementById('esito').textContent = testo;
+  document.title = 'FINITO';
+  // Il test in Python ascolta su una porta indicata nell'indirizzo (?esito=porta) e riceve qui l'esito.
+  const porta = new URLSearchParams(location.search).get('esito');
+  if (porta) fetch('http://127.0.0.1:' + porta + '/', { method: 'POST', mode: 'no-cors', body: testo }).catch(() => {});
+})();
+</script>
+</body>
+</html>

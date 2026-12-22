@@ -1,0 +1,13 @@
+# Chiavi API: mai nel repository
+.env
+
+# Dati personali (database SQLite e copie di sicurezza)
+dati/
+
+# Copie del codice fatte prima delle modifiche
+copie-codice/
+
+# Ambiente Python
+.venv/
+__pycache__/
+*.pyc
